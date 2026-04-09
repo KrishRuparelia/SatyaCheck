@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Link2, FileText } from 'lucide-react'
 import { analyze } from '../api'
 import ScoreCard from '../components/ScoreCard'
+import Chatbot from '../components/Chatbot'
 
 // Checks if we're running inside a real Chrome extension context
 const inExtension =
@@ -52,32 +54,38 @@ export default function Home() {
   const isUrl     = input.startsWith('http://') || input.startsWith('https://')
   const canSubmit = input.trim().length > 0 && !loading && !pageLoading
 
-  // --- Grab current page URL ---
-  const usePageUrl = async () => {
+  // --- Analyze current page by URL (one click) ---
+  const analyzePageUrl = async () => {
     setPageLoading(true)
     setError('')
+    setResult(null)
     try {
       const url = await getCurrentTabUrl()
       setInput(url)
-      setResult(null)
+      const { data } = await analyze({ url })
+      setResult(data)
     } catch (e) {
-      setError("Could not read current tab URL. Make sure you're on a web page.")
+      if (e.response?.status === 401) setError('Session expired — please log in again.')
+      else setError(e.response?.data?.error ?? "Could not analyze page URL. Make sure you're on a web page.")
     } finally {
       setPageLoading(false)
     }
   }
 
-  // --- Extract current page text ---
-  const usePageText = async () => {
+  // --- Analyze current page by extracted text (one click) ---
+  const analyzePageText = async () => {
     setPageLoading(true)
     setError('')
+    setResult(null)
     try {
       const text = await getCurrentTabText()
       if (!text) throw new Error('Page text was empty')
       setInput(text)
-      setResult(null)
+      const { data } = await analyze({ text })
+      setResult(data)
     } catch (e) {
-      setError('Could not extract page content. Try using the URL instead.')
+      if (e.response?.status === 401) setError('Session expired — please log in again.')
+      else setError(e.response?.data?.error ?? 'Could not extract or analyze page content.')
     } finally {
       setPageLoading(false)
     }
@@ -209,35 +217,35 @@ export default function Home() {
               <button
                 style={s.pageBtn}
                 disabled={pageLoading || loading}
-                onClick={usePageUrl}
-                title="Send the page URL to the API — faster, backend fetches the page"
+                onClick={analyzePageUrl}
+                title="Send the page URL — backend fetches and analyzes it"
               >
                 {pageLoading
                   ? <span style={s.spinner} />
-                  : <span style={s.pageBtnIcon}>🔗</span>
+                  : <Link2 size={14} strokeWidth={1.5} />
                 }
-                Send URL
+                Analyze via URL
               </button>
 
               <button
                 style={s.pageBtn}
                 disabled={pageLoading || loading}
-                onClick={usePageText}
-                title="Extract article text locally and send it — more accurate"
+                onClick={analyzePageText}
+                title="Extract article text locally then analyze — more accurate"
               >
                 {pageLoading
                   ? <span style={s.spinner} />
-                  : <span style={s.pageBtnIcon}>📄</span>
+                  : <FileText size={14} strokeWidth={1.5} />
                 }
-                Extract text
+                Analyze via text
               </button>
             </div>
 
             <p style={s.hint}>
-              <strong style={{ fontWeight: 400 }}>Extract text</strong> is more accurate —
-              strips nav/footer noise locally.{' '}
-              <strong style={{ fontWeight: 400 }}>Send URL</strong> is faster but requires
-              the backend to fetch the page.
+              Both buttons analyze immediately.{' '}
+              <strong style={{ fontWeight: 400 }}>Via text</strong> strips nav/footer noise locally —
+              more accurate.{' '}
+              <strong style={{ fontWeight: 400 }}>Via URL</strong> is faster.
             </p>
           </div>
         )}
@@ -300,6 +308,7 @@ export default function Home() {
 
         {/* ── Result ── */}
         {result && !loading && <ScoreCard {...result} />}
+        {result && !loading && <Chatbot article={input} analysis={result} />}
       </div>
     </>
   )

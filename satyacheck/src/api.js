@@ -19,6 +19,11 @@ export const analyze = async (data) => {
   return axios.post(`${BASE}/analyze`, data, config)
 }
 
+export const chat = async (data) => {
+  const config = await authHeaders()
+  return axios.post(`${BASE}/chat`, data, config)
+}
+
 export const history = async () => {
   const config = await authHeaders()
   return axios.get(`${BASE}/history`, config)
