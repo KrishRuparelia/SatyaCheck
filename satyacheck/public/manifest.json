@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "SatyaCheck",
+  "version": "1.0",
+  "description": "Fake news and misinformation detector",
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "icons": { "128": "icon.png" }
+}
